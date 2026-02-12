@@ -9,9 +9,10 @@ Whether it's a medicine prescription, a parking spot, a product barcode, or a ha
 ## ✨ Features
 
 - **Quick Capture**: One-tap access to your camera to snap a reference photo.
-- **Visual Organization**: Notes are displayed in a beautiful gallery format with large thumbnails.
+- **Labels (Grouping)**: Categorize and group related notes using custom labels for effortless organization.
+- **Visual Organization**: Notes are displayed in a beautiful gallery format with intuitive label chips.
 - **Notes & Titles**: Add descriptive titles and detailed notes to any photo for better context.
-- **Fast Search**: Instantly find your notes using the case-insensitive search bar.
+- **Fast Search**: Instantly find your notes by title, content, or label using the case-insensitive search bar.
 - **Local Persistence**: All photos and data are stored locally on your device for privacy and speed.
 - **Smart Formatting**: Automatic date tracking for every snapshot.
 - **Full-Screen View**: Detailed view for photos with pinch-to-zoom support for reading fine text.
@@ -23,10 +24,11 @@ Whether it's a medicine prescription, a parking spot, a product barcode, or a ha
 
 1. **Capture**: Tap the **Camera Icon** at the bottom center of the home screen.
 2. **Annotate**: After taking a photo, add an optional **Title** and **Note** to describe what you're saving.
-3. **Save**: Tap **Save** to add it to your persistent gallery.
-4. **Browse**: Scroll through your gallery on the home screen to see your references.
-5. **Search**: Tap the **Search Icon** (🔍) at the top left to filter notes by title or content.
-6. **Detailed View**: Tap any card to view the photo full-screen, read longer notes, or **Edit/Delete** the entry.
+3. **Label**: Assign a **Label** (e.g., "Medical", "Receipts", "Personal") to group related snapshots together.
+4. **Save**: Tap **Save** to add it to your persistent gallery.
+5. **Browse & Filter**: Scroll through your gallery or tap on the **Label Chips** at the top to filter by specific groups.
+6. **Search**: Tap the **Search Icon** (🔍) at the top left to find notes by title, content, or label.
+7. **Detailed View**: Tap any card to view the photo full-screen, read longer notes, or **Edit/Delete** the entry.
 
 ---
 
