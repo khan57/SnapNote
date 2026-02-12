@@ -1,97 +1,96 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Snap Note 📸
 
-# Getting Started
+**Snap Note** is a sleek, lightweight personal photo reference app designed for people who need to quickly capture visual reminders and organize them with short notes. 
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Whether it's a medicine prescription, a parking spot, a product barcode, or a handwritten note, Snap Note helps you keep those "snapshots of information" organized and searchable in one place.
 
-## Step 1: Start Metro
+---
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## ✨ Features
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Quick Capture**: One-tap access to your camera to snap a reference photo.
+- **Visual Organization**: Notes are displayed in a beautiful gallery format with large thumbnails.
+- **Notes & Titles**: Add descriptive titles and detailed notes to any photo for better context.
+- **Fast Search**: Instantly find your notes using the case-insensitive search bar.
+- **Local Persistence**: All photos and data are stored locally on your device for privacy and speed.
+- **Smart Formatting**: Automatic date tracking for every snapshot.
+- **Full-Screen View**: Detailed view for photos with pinch-to-zoom support for reading fine text.
+- **Settings Integration**: Easy access to system settings if permissions are missing.
 
-```sh
-# Using npm
-npm start
+---
 
-# OR using Yarn
-yarn start
-```
+## 📱 Usage
 
-## Step 2: Build and run your app
+1. **Capture**: Tap the **Camera Icon** at the bottom center of the home screen.
+2. **Annotate**: After taking a photo, add an optional **Title** and **Note** to describe what you're saving.
+3. **Save**: Tap **Save** to add it to your persistent gallery.
+4. **Browse**: Scroll through your gallery on the home screen to see your references.
+5. **Search**: Tap the **Search Icon** (🔍) at the top left to filter notes by title or content.
+6. **Detailed View**: Tap any card to view the photo full-screen, read longer notes, or **Edit/Delete** the entry.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+---
 
-### Android
+## 🚀 Getting Started
 
-```sh
-# Using npm
-npm run android
+### Prerequisites
+- Node.js (>= 22.11.0)
+- Android SDK & Emulator/Physical Device
+- CocoaPods (for iOS development)
 
-# OR using Yarn
-yarn android
-```
+### Installation
 
-### iOS
+1. **Clone the repository**:
+   ```sh
+   git clone https://github.com/Haseeb/snapNote.git
+   cd snapNote/SnapNote
+   ```
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+2. **Install dependencies**:
+   ```sh
+   npm install
+   ```
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+3. **Start the Metro Bundler**:
+   ```sh
+   npm start
+   ```
 
-```sh
-bundle install
-```
+4. **Run on Android**:
+   ```sh
+   npm run android
+   ```
 
-Then, and every time you update your native dependencies, run:
+---
 
-```sh
-bundle exec pod install
-```
+## 📦 Building for Release
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+To generate a production-ready APK for Android:
 
-```sh
-# Using npm
-npm run ios
+1. Navigate to the android directory:
+   ```sh
+   cd android
+   ```
 
-# OR using Yarn
-yarn ios
-```
+2. Run the Gradle build:
+   ```sh
+   ./gradlew assembleRelease
+   ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+3. Find your APK at:
+   `android/app/build/outputs/apk/release/app-release.apk`
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+---
 
-## Step 3: Modify your app
+## 🛠 Tech Stack
 
-Now that you have successfully run the app, let's make changes!
+- **React Native**: Core framework
+- **TypeScript**: Type safety
+- **React Navigation**: Seamless screen transitions
+- **Async Storage**: Local data persistence
+- **React Native FS**: Filesystem management for photos
+- **Image Picker**: Native camera integration
+- **Get Random Values**: Secure UUID generation
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+---
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Developed with ❤️ for high-speed information capture.

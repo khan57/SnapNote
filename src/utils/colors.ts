@@ -1,0 +1,16 @@
+export const Colors = {
+  primary: '#4A90D9',
+  primaryDark: '#3A7BC8',
+  background: '#F5F5F5',
+  surface: '#FFFFFF',
+  text: '#1A1A1A',
+  textSecondary: '#6B6B6B',
+  textLight: '#999999',
+  border: '#E0E0E0',
+  danger: '#E74C3C',
+  dangerDark: '#C0392B',
+  white: '#FFFFFF',
+  shadow: '#000000',
+  overlay: 'rgba(0,0,0,0.5)',
+  cameraBtnBg: '#4A90D9',
+};
