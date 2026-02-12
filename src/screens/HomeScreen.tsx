@@ -1,8 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, {useState, useCallback, useMemo} from 'react';
 import {
   PermissionsAndroid,
   Alert,
-  Linking,
   View,
   Text,
   FlatList,
@@ -13,25 +12,33 @@ import {
   TextInput,
   ActivityIndicator,
   Platform,
+  ScrollView,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { launchCamera } from 'react-native-image-picker';
-import { openSettings } from 'react-native-permissions';
-import { RootStackParamList, SnapNote } from '../types';
-import { getAllNotes, searchNotes } from '../storage/noteStorage';
-import { Colors } from '../utils/colors';
+import {useFocusEffect} from '@react-navigation/native';
+import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {launchCamera} from 'react-native-image-picker';
+import {openSettings} from 'react-native-permissions';
+import {RootStackParamList, SnapNote} from '../types';
+import {
+  getAllLabels,
+  getAllNotes,
+  searchNotes,
+} from '../storage/noteStorage';
+import {Colors} from '../utils/colors';
 
-const { width } = Dimensions.get('window');
+const {width} = Dimensions.get('window');
 const COLUMN_COUNT = 2;
 const CARD_MARGIN = 8;
 const CARD_WIDTH = (width - CARD_MARGIN * (COLUMN_COUNT + 1)) / COLUMN_COUNT;
+const ALL_FILTER = 'All';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
-export default function HomeScreen({ navigation }: Props) {
+export default function HomeScreen({navigation}: Props) {
   const [notes, setNotes] = useState<SnapNote[]>([]);
+  const [labels, setLabels] = useState<string[]>([]);
+  const [selectedLabel, setSelectedLabel] = useState(ALL_FILTER);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -39,8 +46,18 @@ export default function HomeScreen({ navigation }: Props) {
   const loadNotes = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getAllNotes();
-      setNotes(data);
+      const [noteData, labelData] = await Promise.all([
+        getAllNotes(),
+        getAllLabels(),
+      ]);
+      setNotes(noteData);
+      setLabels(labelData);
+      setSelectedLabel(prev =>
+        prev === ALL_FILTER ||
+        labelData.some(label => label.toLowerCase() === prev.toLowerCase())
+          ? prev
+          : ALL_FILTER,
+      );
     } catch (error) {
       console.error('Error loading notes:', error);
     } finally {
@@ -56,12 +73,16 @@ export default function HomeScreen({ navigation }: Props) {
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query);
-    if (query.trim()) {
-      const results = await searchNotes(query);
-      setNotes(results);
-    } else {
-      const data = await getAllNotes();
-      setNotes(data);
+    try {
+      if (query.trim()) {
+        const results = await searchNotes(query);
+        setNotes(results);
+      } else {
+        const data = await getAllNotes();
+        setNotes(data);
+      }
+    } catch (error) {
+      console.error('Error searching notes:', error);
     }
   };
 
@@ -72,7 +93,8 @@ export default function HomeScreen({ navigation }: Props) {
           PermissionsAndroid.PERMISSIONS.CAMERA,
           {
             title: 'Camera Permission',
-            message: 'SnapNote needs access to your camera so you can take photos.',
+            message:
+              'SnapNote needs access to your camera so you can take photos.',
             buttonNeutral: 'Ask Me Later',
             buttonNegative: 'Cancel',
             buttonPositive: 'OK',
@@ -86,8 +108,8 @@ export default function HomeScreen({ navigation }: Props) {
             'Permission Required',
             'You have permanently denied camera access. Please enable it in the app settings to use this feature.',
             [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => openSettings() },
+              {text: 'Cancel', style: 'cancel'},
+              {text: 'Open Settings', onPress: () => openSettings()},
             ],
           );
         }
@@ -97,12 +119,14 @@ export default function HomeScreen({ navigation }: Props) {
         return false;
       }
     }
-    return true; // iOS handled by image picker automatically usually, or similar logic
+    return true;
   };
 
   const handleCameraPress = async () => {
     const hasPermission = await requestCameraPermission();
-    if (!hasPermission) return;
+    if (!hasPermission) {
+      return;
+    }
 
     try {
       const result = await launchCamera({
@@ -114,7 +138,7 @@ export default function HomeScreen({ navigation }: Props) {
       if (result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
         if (asset.uri) {
-          navigation.navigate('AddNote', { imagePath: asset.uri });
+          navigation.navigate('AddNote', {imagePath: asset.uri});
         }
       }
     } catch (error) {
@@ -131,17 +155,46 @@ export default function HomeScreen({ navigation }: Props) {
     });
   };
 
-  const renderItem = ({ item }: { item: SnapNote }) => (
+  const filteredNotes = useMemo(() => {
+    if (selectedLabel === ALL_FILTER) {
+      return notes;
+    }
+    return notes.filter(noteItem => {
+      if (!noteItem.label) {
+        return false;
+      }
+      return noteItem.label.toLowerCase() === selectedLabel.toLowerCase();
+    });
+  }, [notes, selectedLabel]);
+
+  const filterOptions = useMemo(
+    () => [ALL_FILTER, ...labels],
+    [labels],
+  );
+
+  const renderItem = ({item}: {item: SnapNote}) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('ImageDetail', { noteId: item.id })}
+      onPress={() => navigation.navigate('ImageDetail', {noteId: item.id})}
       activeOpacity={0.7}>
       <Image
-        source={{ uri: Platform.OS === 'android' ? `file://${item.imagePath}` : item.imagePath }}
+        source={{
+          uri:
+            Platform.OS === 'android'
+              ? `file://${item.imagePath}`
+              : item.imagePath,
+        }}
         style={styles.thumbnail}
         resizeMode="cover"
       />
       <View style={styles.cardContent}>
+        {item.label ? (
+          <View style={styles.cardLabelChip}>
+            <Text style={styles.cardLabelText} numberOfLines={1}>
+              {item.label}
+            </Text>
+          </View>
+        ) : null}
         {item.title ? (
           <Text style={styles.cardTitle} numberOfLines={1}>
             {item.title}
@@ -157,26 +210,34 @@ export default function HomeScreen({ navigation }: Props) {
     </TouchableOpacity>
   );
 
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>📷</Text>
-      <Text style={styles.emptyTitle}>No photos yet</Text>
-      <Text style={styles.emptySubtitle}>
-        Tap the camera button to capture your first reference photo
-      </Text>
-    </View>
-  );
+  const renderEmptyState = () => {
+    const hasFilter = selectedLabel !== ALL_FILTER;
+    const hasSearch = !!searchQuery.trim();
+
+    return (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyIcon}>{hasFilter || hasSearch ? '🗂️' : '📷'}</Text>
+        <Text style={styles.emptyTitle}>
+          {hasFilter ? 'No notes for this label' : 'No photos yet'}
+        </Text>
+        <Text style={styles.emptySubtitle}>
+          {hasFilter
+            ? 'Try a different label or switch back to All.'
+            : 'Tap the camera button to capture your first reference photo'}
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Search Bar */}
       <View style={styles.searchContainer}>
         <TouchableOpacity
           onPress={() => setIsSearching(!isSearching)}
           style={styles.searchToggle}>
           <Text style={styles.searchIcon}>🔍</Text>
         </TouchableOpacity>
-        {isSearching && (
+        {isSearching ? (
           <TextInput
             style={styles.searchInput}
             placeholder="Search notes..."
@@ -185,20 +246,45 @@ export default function HomeScreen({ navigation }: Props) {
             onChangeText={handleSearch}
             autoFocus
           />
-        )}
-        {!isSearching && (
+        ) : (
           <Text style={styles.headerTitle}>Snap Note</Text>
         )}
       </View>
 
-      {/* Gallery */}
+      <View style={styles.filterContainer}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScrollContent}>
+          {filterOptions.map(filterLabel => {
+            const isActive =
+              filterLabel.toLowerCase() === selectedLabel.toLowerCase();
+            return (
+              <TouchableOpacity
+                key={filterLabel}
+                style={[styles.filterChip, isActive && styles.filterChipActive]}
+                onPress={() => setSelectedLabel(filterLabel)}
+                activeOpacity={0.8}>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    isActive && styles.filterChipTextActive,
+                  ]}>
+                  {filterLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       ) : (
         <FlatList
-          data={notes}
+          data={filteredNotes}
           renderItem={renderItem}
           keyExtractor={item => item.id}
           numColumns={COLUMN_COUNT}
@@ -208,7 +294,6 @@ export default function HomeScreen({ navigation }: Props) {
         />
       )}
 
-      {/* Camera FAB */}
       <TouchableOpacity
         style={styles.fab}
         onPress={handleCameraPress}
@@ -234,7 +319,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     elevation: 2,
     shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: {width: 0, height: 1},
     shadowOpacity: 0.1,
     shadowRadius: 2,
   },
@@ -257,6 +342,37 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.text,
   },
+  filterContainer: {
+    backgroundColor: Colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  filterScrollContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  filterChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  filterChipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: '#EAF3FD',
+  },
+  filterChipText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  filterChipTextActive: {
+    color: Colors.primaryDark,
+    fontWeight: '700',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -275,7 +391,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     elevation: 3,
     shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.15,
     shadowRadius: 4,
   },
@@ -286,6 +402,19 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     padding: 10,
+  },
+  cardLabelChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#EAF3FD',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 6,
+  },
+  cardLabelText: {
+    color: Colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '600',
   },
   cardTitle: {
     fontSize: 14,
@@ -311,7 +440,7 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   emptyIcon: {
-    fontSize: 64,
+    fontSize: 56,
     marginBottom: 16,
   },
   emptyTitle: {
@@ -319,6 +448,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.text,
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,
@@ -338,7 +468,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     elevation: 8,
     shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.3,
     shadowRadius: 6,
   },

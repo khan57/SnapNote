@@ -3,6 +3,7 @@ export interface SnapNote {
   imagePath: string;
   title: string;
   note: string;
+  label?: string;
   createdAt: string; // ISO timestamp
 }
 

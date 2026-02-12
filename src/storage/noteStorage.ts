@@ -4,7 +4,30 @@ import {v4 as uuidv4} from 'uuid';
 import {SnapNote} from '../types';
 
 const STORAGE_KEY = '@snapnote_items';
+const LABELS_STORAGE_KEY = '@snapnote_labels';
 const IMAGE_DIR = `${RNFS.DocumentDirectoryPath}/snapnote_images`;
+
+function normalizeLabel(label?: string | null): string | undefined {
+  const normalized = (label ?? '').trim();
+  return normalized ? normalized : undefined;
+}
+
+function dedupeLabels(labels: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  labels.forEach(rawLabel => {
+    const label = rawLabel.trim();
+    const key = label.toLowerCase();
+    if (!label || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    result.push(label);
+  });
+
+  return result;
+}
 
 /**
  * Ensure the image directory exists on device filesystem.
@@ -37,6 +60,57 @@ export async function getAllNotes(): Promise<SnapNote[]> {
 }
 
 /**
+ * Get all saved labels (deduplicated, case-insensitive).
+ */
+export async function getAllLabels(): Promise<string[]> {
+  try {
+    const [json, notes] = await Promise.all([
+      AsyncStorage.getItem(LABELS_STORAGE_KEY),
+      getAllNotes(),
+    ]);
+
+    const storedLabels: string[] = json ? JSON.parse(json) : [];
+    const labelsFromNotes = notes
+      .map(n => normalizeLabel(n.label))
+      .filter((label): label is string => !!label);
+
+    return dedupeLabels([...storedLabels, ...labelsFromNotes]);
+  } catch (error) {
+    console.error('Error reading labels:', error);
+    return [];
+  }
+}
+
+/**
+ * Create and persist a label if it doesn't already exist (case-insensitive).
+ * Returns the canonical saved label.
+ */
+export async function createLabel(label: string): Promise<string> {
+  const normalized = normalizeLabel(label);
+  if (!normalized) {
+    throw new Error('Label cannot be empty');
+  }
+
+  const labels = await getAllLabels();
+  const existingMatch = labels.find(
+    existing => existing.toLowerCase() === normalized.toLowerCase(),
+  );
+  const canonicalLabel = existingMatch ?? normalized;
+  const nextLabels = existingMatch ? labels : [...labels, canonicalLabel];
+
+  await AsyncStorage.setItem(LABELS_STORAGE_KEY, JSON.stringify(nextLabels));
+  return canonicalLabel;
+}
+
+async function ensureLabel(label?: string): Promise<string | undefined> {
+  const normalized = normalizeLabel(label);
+  if (!normalized) {
+    return undefined;
+  }
+  return createLabel(normalized);
+}
+
+/**
  * Get a single SnapNote by id.
  */
 export async function getNoteById(id: string): Promise<SnapNote | null> {
@@ -64,13 +138,16 @@ export async function createNote(
   imagePath: string,
   title: string,
   note: string,
+  label?: string,
 ): Promise<SnapNote> {
   const persistentPath = await saveImage(imagePath);
+  const savedLabel = await ensureLabel(label);
   const newNote: SnapNote = {
     id: uuidv4(),
     imagePath: persistentPath,
     title: title.trim(),
     note: note.trim(),
+    ...(savedLabel ? {label: savedLabel} : {}),
     createdAt: new Date().toISOString(),
   };
 
@@ -87,14 +164,17 @@ export async function updateNote(
   id: string,
   title: string,
   note: string,
+  label?: string,
 ): Promise<SnapNote | null> {
   const notes = await getAllNotes();
   const index = notes.findIndex(n => n.id === id);
   if (index === -1) {
     return null;
   }
+  const savedLabel = await ensureLabel(label);
   notes[index].title = title.trim();
   notes[index].note = note.trim();
+  notes[index].label = savedLabel;
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
   return notes[index];
 }
@@ -136,6 +216,7 @@ export async function searchNotes(query: string): Promise<SnapNote[]> {
   return notes.filter(
     n =>
       n.title.toLowerCase().includes(lowerQuery) ||
-      n.note.toLowerCase().includes(lowerQuery),
+      n.note.toLowerCase().includes(lowerQuery) ||
+      (n.label ?? '').toLowerCase().includes(lowerQuery),
   );
 }
