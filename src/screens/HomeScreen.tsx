@@ -13,11 +13,12 @@ import {
   ActivityIndicator,
   Platform,
   ScrollView,
+  Modal,
 } from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {launchCamera} from 'react-native-image-picker';
+import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {openSettings} from 'react-native-permissions';
 import {RootStackParamList, SnapNote} from '../types';
 import {
@@ -42,6 +43,7 @@ export default function HomeScreen({navigation}: Props) {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const [imagePickerVisible, setImagePickerVisible] = useState(false);
 
   const loadNotes = useCallback(async () => {
     setLoading(true);
@@ -122,7 +124,48 @@ export default function HomeScreen({navigation}: Props) {
     return true;
   };
 
+  const requestGalleryPermission = async () => {
+    if (Platform.OS === 'android') {
+      try {
+        // For Android 13+, we need READ_MEDIA_IMAGES
+        // For older versions, we need READ_EXTERNAL_STORAGE
+        const androidVersion = Platform.Version;
+        const permission = androidVersion >= 33 
+          ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES 
+          : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
+
+        const granted = await PermissionsAndroid.request(permission, {
+          title: 'Photo Library Permission',
+          message:
+            'SnapNote needs access to your photo library so you can select images.',
+          buttonNeutral: 'Ask Me Later',
+          buttonNegative: 'Cancel',
+          buttonPositive: 'OK',
+        });
+
+        if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+          return true;
+        } else if (granted === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) {
+          Alert.alert(
+            'Permission Required',
+            'You have permanently denied photo library access. Please enable it in the app settings to use this feature.',
+            [
+              {text: 'Cancel', style: 'cancel'},
+              {text: 'Open Settings', onPress: () => openSettings()},
+            ],
+          );
+        }
+        return false;
+      } catch (err) {
+        console.warn(err);
+        return false;
+      }
+    }
+    return true;
+  };
+
   const handleCameraPress = async () => {
+    setImagePickerVisible(false);
     const hasPermission = await requestCameraPermission();
     if (!hasPermission) {
       return;
@@ -143,6 +186,58 @@ export default function HomeScreen({navigation}: Props) {
       }
     } catch (error) {
       console.error('Camera error:', error);
+    }
+  };
+
+  const handleGalleryPress = async () => {
+    setImagePickerVisible(false);
+
+    const hasPermission = await requestGalleryPermission();
+    if (!hasPermission) {
+      return;
+    }
+
+    try {
+      const result = await launchImageLibrary({
+        mediaType: 'photo',
+        quality: 0.8,
+      });
+
+      if (result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        if (asset.uri) {
+          navigation.navigate('AddNote', {imagePath: asset.uri});
+        }
+      }
+    } catch (error) {
+      console.error('Gallery error:', error);
+    }
+  };
+
+  const handleImagePickerOption = () => {
+    if (Platform.OS === 'ios') {
+      Alert.alert(
+        'Add Photo',
+        'Choose an option',
+        [
+          {
+            text: 'Take Photo',
+            onPress: handleCameraPress,
+          },
+          {
+            text: 'Choose from Gallery',
+            onPress: handleGalleryPress,
+          },
+          {
+            text: 'Cancel',
+            style: 'cancel',
+            onPress: () => setImagePickerVisible(false),
+          },
+        ],
+        {cancelable: true},
+      );
+    } else {
+      setImagePickerVisible(true);
     }
   };
 
@@ -223,7 +318,7 @@ export default function HomeScreen({navigation}: Props) {
         <Text style={styles.emptySubtitle}>
           {hasFilter
             ? 'Try a different label or switch back to All.'
-            : 'Tap the camera button to capture your first reference photo'}
+            : 'Tap the camera button to capture or choose a photo'}
         </Text>
       </View>
     );
@@ -296,10 +391,45 @@ export default function HomeScreen({navigation}: Props) {
 
       <TouchableOpacity
         style={styles.fab}
-        onPress={handleCameraPress}
+        onPress={handleImagePickerOption}
         activeOpacity={0.8}>
         <Text style={styles.fabIcon}>📷</Text>
       </TouchableOpacity>
+
+      <Modal
+        visible={imagePickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setImagePickerVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setImagePickerVisible(false)}
+          />
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Add Photo</Text>
+
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={handleCameraPress}>
+              <Text style={styles.modalOptionText}>📷 Take Photo</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={handleGalleryPress}>
+              <Text style={styles.modalOptionText}>🖼️ Choose from Gallery</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modalOption, styles.cancelOption]}
+              onPress={() => setImagePickerVisible(false)}>
+              <Text style={styles.cancelOptionText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -474,5 +604,44 @@ const styles = StyleSheet.create({
   },
   fabIcon: {
     fontSize: 28,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: Colors.overlay,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  modalCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: Colors.text,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  modalOption: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  modalOptionText: {
+    fontSize: 16,
+    color: Colors.text,
+  },
+  cancelOption: {
+    borderBottomWidth: 0,
+  },
+  cancelOptionText: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    fontWeight: '600',
   },
 });
