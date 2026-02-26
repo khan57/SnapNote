@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useMemo} from 'react';
 import {
   View,
   Text,
@@ -16,15 +16,19 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList, SnapNote} from '../types';
 import {getNoteById, deleteNote} from '../storage/noteStorage';
 import {Colors} from '../utils/colors';
+import {useTheme} from '../utils/ThemeContext';
 
 const {width} = Dimensions.get('window');
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImageDetail'>;
 
 export default function ImageDetailScreen({route, navigation}: Props) {
+  const {isDarkMode} = useTheme();
   const {noteId} = route.params;
   const [noteData, setNoteData] = useState<SnapNote | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const styles = useMemo(() => getStyles(Colors), [isDarkMode]);
 
   const loadNote = useCallback(async () => {
     setLoading(true);
@@ -166,7 +170,7 @@ export default function ImageDetailScreen({route, navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -178,14 +182,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   errorText: {
-    fontSize: 16,
+    fontSize: 17,
     color: Colors.textSecondary,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
   fullImage: {
     width: width,
@@ -193,84 +197,93 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.text,
   },
   infoContainer: {
-    padding: 20,
+    padding: 24,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: Colors.text,
-    marginBottom: 8,
+    marginBottom: 12,
+    letterSpacing: -0.5,
   },
   note: {
-    fontSize: 16,
+    fontSize: 17,
     color: Colors.textSecondary,
-    lineHeight: 24,
-    marginBottom: 16,
+    lineHeight: 28,
+    marginBottom: 20,
   },
   noNoteText: {
-    fontSize: 14,
+    fontSize: 15,
     color: Colors.textLight,
     fontStyle: 'italic',
-    marginBottom: 16,
+    marginBottom: 20,
   },
   dateContainer: {
-    paddingTop: 16,
+    paddingTop: 20,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
   dateLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textLight,
     textTransform: 'uppercase',
     letterSpacing: 1,
-    marginBottom: 4,
+    marginBottom: 6,
   },
   dateText: {
-    fontSize: 14,
+    fontSize: 15,
     color: Colors.textSecondary,
+    fontWeight: '500',
   },
   actionContainer: {
     flexDirection: 'row',
-    padding: 16,
-    paddingBottom: 30,
+    padding: 20,
+    paddingBottom: 36,
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    gap: 12,
+    gap: 14,
+    elevation: 8,
+    shadowColor: Colors.shadow,
+    shadowOffset: {width: 0, height: -4},
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
   },
   editButton: {
     flex: 2,
     backgroundColor: Colors.primary,
-    paddingVertical: 16,
-    borderRadius: 12,
+    paddingVertical: 18,
+    borderRadius: 14,
     alignItems: 'center',
-    elevation: 2,
-    shadowColor: Colors.shadow,
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    elevation: 4,
+    shadowColor: Colors.primary,
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   editButtonText: {
     color: Colors.white,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
   deleteButton: {
     flex: 1,
     backgroundColor: Colors.danger,
-    paddingVertical: 16,
-    borderRadius: 12,
+    paddingVertical: 18,
+    borderRadius: 14,
     alignItems: 'center',
-    elevation: 2,
-    shadowColor: Colors.shadow,
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    elevation: 4,
+    shadowColor: Colors.danger,
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   deleteButtonText: {
     color: Colors.white,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

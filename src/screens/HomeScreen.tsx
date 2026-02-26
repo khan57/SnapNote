@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useMemo} from 'react';
+import React, {useState, useCallback, useMemo, useEffect} from 'react';
 import {
   PermissionsAndroid,
   Alert,
@@ -27,6 +27,7 @@ import {
   searchNotes,
 } from '../storage/noteStorage';
 import {Colors} from '../utils/colors';
+import {useTheme} from '../utils/ThemeContext';
 
 const {width} = Dimensions.get('window');
 const COLUMN_COUNT = 2;
@@ -37,6 +38,7 @@ const ALL_FILTER = 'All';
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 export default function HomeScreen({navigation}: Props) {
+  const {isDarkMode, toggleTheme} = useTheme();
   const [notes, setNotes] = useState<SnapNote[]>([]);
   const [labels, setLabels] = useState<string[]>([]);
   const [selectedLabel, setSelectedLabel] = useState(ALL_FILTER);
@@ -44,6 +46,8 @@ export default function HomeScreen({navigation}: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
+
+  const styles = useMemo(() => getStyles(Colors), [isDarkMode]);
 
   const loadNotes = useCallback(async () => {
     setLoading(true);
@@ -342,7 +346,14 @@ export default function HomeScreen({navigation}: Props) {
             autoFocus
           />
         ) : (
-          <Text style={styles.headerTitle}>Snap Note</Text>
+          <>
+            <Text style={styles.headerTitle}>Snap Note</Text>
+            <TouchableOpacity
+              onPress={toggleTheme}
+              style={styles.themeToggle}>
+              <Text style={styles.themeIcon}>{isDarkMode ? '☀️' : '🌙'}</Text>
+            </TouchableOpacity>
+          </>
         )}
       </View>
 
@@ -434,28 +445,30 @@ export default function HomeScreen({navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    elevation: 2,
-    shadowColor: Colors.shadow,
-    shadowOffset: {width: 0, height: 1},
+    borderBottomColor: colors.border,
+    elevation: 4,
+    shadowColor: colors.shadow,
+    shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.1,
-    shadowRadius: 2,
+    shadowRadius: 8,
   },
   searchToggle: {
-    padding: 4,
-    marginRight: 12,
+    padding: 8,
+    marginRight: 16,
+    borderRadius: 12,
+    backgroundColor: colors.chipBg,
   },
   searchIcon: {
     fontSize: 20,
@@ -463,44 +476,58 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    color: Colors.text,
-    paddingVertical: 4,
+    color: colors.text,
+    paddingVertical: 8,
+    backgroundColor: colors.chipBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
   },
   headerTitle: {
     flex: 1,
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.text,
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.5,
+  },
+  themeToggle: {
+    padding: 8,
+    marginLeft: 12,
+    borderRadius: 12,
+    backgroundColor: colors.chipBg,
+  },
+  themeIcon: {
+    fontSize: 20,
   },
   filterContainer: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: colors.border,
   },
   filterScrollContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    gap: 12,
   },
   filterChip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderColor: colors.border,
+    backgroundColor: colors.chipBg,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   filterChipActive: {
-    borderColor: Colors.primary,
-    backgroundColor: '#EAF3FD',
+    borderColor: colors.primary,
+    backgroundColor: colors.chipActiveBg,
+    borderWidth: 2,
   },
   filterChipText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: '500',
+    fontSize: 14,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   filterChipTextActive: {
-    color: Colors.primaryDark,
+    color: colors.primaryDark,
     fontWeight: '700',
   },
   loadingContainer: {
@@ -510,57 +537,63 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: CARD_MARGIN,
-    paddingBottom: 100,
+    paddingBottom: 120,
     flexGrow: 1,
   },
   card: {
     width: CARD_WIDTH,
     margin: CARD_MARGIN,
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
+    backgroundColor: colors.cardBg,
+    borderRadius: 16,
     overflow: 'hidden',
-    elevation: 3,
-    shadowColor: Colors.shadow,
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
+    elevation: 5,
+    shadowColor: colors.shadow,
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
   },
   thumbnail: {
     width: '100%',
     height: CARD_WIDTH,
-    backgroundColor: Colors.border,
+    backgroundColor: colors.border,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   cardContent: {
-    padding: 10,
+    padding: 16,
   },
   cardLabelChip: {
     alignSelf: 'flex-start',
-    backgroundColor: '#EAF3FD',
+    backgroundColor: colors.chipActiveBg,
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
   },
   cardLabelText: {
-    color: Colors.primaryDark,
-    fontSize: 11,
-    fontWeight: '600',
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
   },
   cardTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 2,
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 4,
+    letterSpacing: -0.2,
   },
   cardNote: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginBottom: 4,
-    lineHeight: 16,
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 8,
+    lineHeight: 20,
   },
   cardDate: {
-    fontSize: 10,
-    color: Colors.textLight,
+    fontSize: 12,
+    color: colors.textLight,
+    fontStyle: 'italic',
   },
   emptyContainer: {
     flex: 1,
@@ -570,34 +603,36 @@ const styles = StyleSheet.create({
     paddingTop: 80,
   },
   emptyIcon: {
-    fontSize: 56,
-    marginBottom: 16,
+    fontSize: 72,
+    marginBottom: 24,
+    opacity: 0.5,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 8,
+    fontSize: 24,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 12,
     textAlign: 'center',
+    letterSpacing: -0.5,
   },
   emptySubtitle: {
-    fontSize: 14,
-    color: Colors.textSecondary,
+    fontSize: 16,
+    color: colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 24,
   },
   fab: {
     position: 'absolute',
     bottom: 30,
     alignSelf: 'center',
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.cameraBtnBg,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.cameraBtnBg,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 8,
-    shadowColor: Colors.shadow,
+    elevation: 10,
+    shadowColor: colors.shadow,
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -607,41 +642,49 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: Colors.overlay,
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
   modalCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
     overflow: 'hidden',
+    elevation: 24,
+    shadowColor: colors.shadow,
+    shadowOffset: {width: 0, height: 8},
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
   },
   modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: Colors.text,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.text,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: colors.border,
+    letterSpacing: -0.5,
   },
   modalOption: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: colors.border,
   },
   modalOptionText: {
-    fontSize: 16,
-    color: Colors.text,
+    fontSize: 17,
+    color: colors.text,
+    fontWeight: '500',
   },
   cancelOption: {
     borderBottomWidth: 0,
+    backgroundColor: colors.chipBg,
   },
   cancelOptionText: {
-    fontSize: 16,
-    color: Colors.textSecondary,
+    fontSize: 17,
+    color: colors.textSecondary,
     textAlign: 'center',
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });
